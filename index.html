@@ -114,6 +114,16 @@ function speak(idx,text){
   speechSynthesis.speak(u);
 }
 
+var currentAgent = 1; // 1 = Atlas par défaut, 0 = Twin
+function detectAgent(t){
+  var low = t.toLowerCase();
+  var hasTwin = /(^|[^a-z])twin([^a-z]|$)/.test(low);
+  var hasAtlas = /(^|[^a-z])atlas([^a-z]|$)/.test(low);
+  if(hasTwin && !hasAtlas) return {idx:0, explicit:true};
+  if(hasAtlas && !hasTwin) return {idx:1, explicit:true};
+  return {idx:currentAgent, explicit:false};
+}
+
 /* ---------- messages ---------- */
 var chat=document.getElementById('chat');
 function addMsg(who,text){
@@ -170,23 +180,56 @@ function wiki(q){
 
 /* ---------- répondre ---------- */
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
-function handle(raw){
-  var t=raw.toLowerCase().replace(/[’']/g,"'");
+function escapeHtml(x){ return String(x).replace(/[&<>]/g, function(c){ return c==='&'?'&amp;':c==='<'?'&lt;':'&gt;'; }); }
+var history = [];
+
+function localFallback(idx, raw){
+  var t = raw.toLowerCase().replace(/[’']/g,"'");
   if(/(ça va|ca va|comment (vas|va)|tu vas bien|la forme|tu tiens le coup|tu es là)/.test(t)){
-    return say(1,pick(['Ça va très bien, merci. Et toi ?','Impeccable, tout est calme. Et de ton côté ?','Ça tourne, je surveille les ventes. Et toi ?']));
+    return say(idx, pick(['Ça va très bien, merci. Et toi ?','Impeccable, tout est calme. Et de ton côté ?','Ça tourne, je surveille. Et toi ?']));
   }
-  if(/(bonjour|salut|bonsoir|hello|hey|coucou)/.test(t)) return say(1,pick(['Salut. Dis-moi ce qu’on attaque.','Bonjour, je t’écoute.']));
-  if(/(merci|bravo|bien jou|super|génial)/.test(t)) return say(0,pick(['Avec plaisir.','C’est mon travail.']));
-  if(/(qui es-tu|tu es qui|ton nom|présente)/.test(t)) return say(1,'Je suis Atlas, les chiffres. Twin, à côté, exécute : mails, ventes, contenu.');
-  if(/(tu fais quoi|quoi de neuf)/.test(t)) return say(1,'Je surveille les ventes et je trie les mails. Rien d’urgent.');
-
-  var verb=/(ouvre|ouvrir|montre|montrer|affiche|afficher|sors|fais voir|je veux voir)/.test(t);
-  if(verb && /(tableau de bord|chiffres|argent|revenus|comptes)/.test(t)){ dash(); return say(1,'Voilà ton tableau de bord : 1 245 euros ce mois, 9 400 euros de potentiel sur trois mois.'); }
-  if(verb && /(mail|courriel|boîte)/.test(t)){ mails(); return say(0,'Ta boîte : trois mails, trois réponses prêtes.'); }
-  if(verb && /(clé|cle|licence)/.test(t)){ keys(); return say(0,'Deux clés actives : la démo et la clé maître.'); }
-
+  if(/(bonjour|salut|bonsoir|hello|hey|coucou)/.test(t)) return say(idx, pick(['Salut. Dis-moi ce qu’on attaque.','Bonjour, je t’écoute.']));
+  if(/(merci|bravo|bien jou|super|génial)/.test(t)) return say(idx, pick(['Avec plaisir.','C’est mon travail.']));
   if(/\?$/.test(t) || /^(est-ce|qui |quoi |comment |pourquoi |quand |où |ou |combien |quel |quelle )/.test(t)) return wiki(raw);
-  return say(1,pick(['D’accord. Dis-moi si tu veux voir quelque chose.','Compris, je reste à l’écoute.']));
+  return say(idx, pick(['D’accord. Dis-moi si tu veux voir quelque chose.','Compris, je reste à l’écoute.']));
+}
+
+function askAI(idx, text){
+  var name = idx === 0 ? 'Twin' : 'Atlas';
+  var persona = idx === 0
+    ? "Tu es Twin, un agent qui exécute : mails, ventes, relances, contenu. Ton direct, concret, tu ne fais pas de philosophie. Tu réponds en français, en 2 phrases maximum, sans listes, sans emoji."
+    : "Tu es Atlas, un agent qui tient les chiffres et conseille : revenus, prévisions, priorités. Ton calme, précis, légèrement sûr de toi. Tu réponds en français, en 2 phrases maximum, sans listes, sans emoji.";
+  var convo = history.slice(-6).map(function(h){ return h.who + ': ' + h.text; }).join('\n');
+  var prompt = persona + '\n\n' + (convo ? 'Conversation :\n' + convo + '\n' : '') + 'Utilisateur : ' + text + '\n' + name + ' :';
+  history.push({who:'Utilisateur', text:text});
+
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 9000);
+  var opts = ctrl ? {signal:ctrl.signal} : {};
+  fetch('https://text.pollinations.ai/' + encodeURIComponent(prompt) + '?model=openai', opts)
+    .then(function(r){ if(!r.ok) throw 0; return r.text(); })
+    .then(function(txt){
+      clearTimeout(timer);
+      txt = (txt||'').replace(/\s+/g,' ').trim();
+      if(!txt) throw 0;
+      if(txt.length > 340) txt = txt.slice(0,340).replace(/[^.!?]*$/,'') + '.';
+      history.push({who:name, text:txt});
+      say(idx, escapeHtml(txt));
+    })
+    .catch(function(){ clearTimeout(timer); localFallback(idx, text); });
+}
+
+function handle(raw){
+  var found = detectAgent(raw);
+  currentAgent = found.idx;
+  var t = raw.toLowerCase().replace(/[’']/g,"'");
+
+  var verb = /(ouvre|ouvrir|montre|montrer|affiche|afficher|sors|fais voir|je veux voir)/.test(t);
+  if(verb && /(tableau de bord|chiffres|argent|revenus|comptes)/.test(t)){ dash(); return say(currentAgent,'Voilà ton tableau de bord : 1 245 euros ce mois, 9 400 euros de potentiel sur trois mois.'); }
+  if(verb && /(mail|courriel|boîte)/.test(t)){ mails(); return say(currentAgent,'Ta boîte : trois mails, trois réponses prêtes.'); }
+  if(verb && /(clé|cle|licence)/.test(t)){ keys(); return say(currentAgent,'Deux clés actives : la démo et la clé maître.'); }
+
+  askAI(currentAgent, raw);
 }
 
 /* ---------- envoi ---------- */
