@@ -34,7 +34,9 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:#fff;font-family:
 </head>
 <body>
 <div id="app">
-  <canvas id="cv"></canvas>
+  <div id="fb1" style="position:absolute;left:34%;top:42%;width:26vmin;height:26vmin;margin-left:-13vmin;margin-top:-13vmin;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0%,#5b8cff 34%,#a855f7 76%,#2a0a4a 100%);box-shadow:0 0 60px 10px rgba(124,92,255,.45);z-index:0"></div>
+  <div id="fb2" style="position:absolute;left:66%;top:42%;width:26vmin;height:26vmin;margin-left:-13vmin;margin-top:-13vmin;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0%,#22c55e 34%,#0ea5a3 76%,#04231c 100%);box-shadow:0 0 60px 10px rgba(34,197,94,.4);z-index:0"></div>
+  <canvas id="cv" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:1"></canvas>
   <div id="chat"></div>
   <div id="panel"><button id="pclose">Fermer</button><h3 id="ptitle">Panneau</h3><div id="pbody"></div></div>
   <div id="dock">
@@ -60,7 +62,7 @@ var t=0;
 function draw(){
   t+=0.03;
   ctx.setTransform(1,0,0,1,0,0);
-  ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+  ctx.clearRect(0,0,W,H);
   var base=Math.min(W,H);
   for(var i=0;i<orbs.length;i++){
     var o=orbs[i];
