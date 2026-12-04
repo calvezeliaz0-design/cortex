@@ -190,6 +190,9 @@ function localFallback(idx, raw){
   }
   if(/(bonjour|salut|bonsoir|hello|hey|coucou)/.test(t)) return say(idx, pick(['Salut. Dis-moi ce qu’on attaque.','Bonjour, je t’écoute.']));
   if(/(merci|bravo|bien jou|super|génial)/.test(t)) return say(idx, pick(['Avec plaisir.','C’est mon travail.']));
+  if(/^(et toi|et vous|toi ?\?*$|vraiment|ah bon|d'accord|ok|carrement|tu penses quoi)/.test(t)){
+    return say(idx, pick(['Ça va, merci de demander. Et toi, tu tiens le rythme ?','Bien. Et toi, comment tu vas ?','Ça va. Et de ton côté ?']));
+  }
   if(/\?$/.test(t) || /^(est-ce|qui |quoi |comment |pourquoi |quand |où |ou |combien |quel |quelle )/.test(t)) return wiki(raw);
   return say(idx, pick(['D’accord. Dis-moi si tu veux voir quelque chose.','Compris, je reste à l’écoute.']));
 }
