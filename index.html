@@ -206,6 +206,15 @@ function askAI(idx, text){
   var prompt = persona + '\n\n' + (convo ? 'Conversation :\n' + convo + '\n' : '') + 'Utilisateur : ' + text + '\n' + name + ' :';
   history.push({who:'Utilisateur', text:text});
 
+  var typingId = 'typing-' + Date.now();
+  setTimeout(function(){
+    if(document.getElementById(typingId)) return;
+    var d = document.createElement('div');
+    d.className = 'msg ai'; d.id = typingId;
+    d.innerHTML = '<span class="who">' + name + '</span>…';
+    chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  }, 400);
+  function clearTyping(){ var d=document.getElementById(typingId); if(d && d.parentNode) d.parentNode.removeChild(d); }
   var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   var timer = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 9000);
   var opts = ctrl ? {signal:ctrl.signal} : {};
@@ -216,10 +225,11 @@ function askAI(idx, text){
       txt = (txt||'').replace(/\s+/g,' ').trim();
       if(!txt) throw 0;
       if(txt.length > 340) txt = txt.slice(0,340).replace(/[^.!?]*$/,'') + '.';
+      clearTyping();
       history.push({who:name, text:txt});
       say(idx, escapeHtml(txt));
     })
-    .catch(function(){ clearTimeout(timer); localFallback(idx, text); });
+    .catch(function(){ clearTimeout(timer); clearTyping(); localFallback(idx, text); });
 }
 
 function handle(raw){
@@ -227,6 +237,7 @@ function handle(raw){
   currentAgent = found.idx;
   var t = raw.toLowerCase().replace(/[’']/g,"'");
 
+  if(/^(cherche|recherche|trouve) /.test(t)){ return wiki(raw.replace(/^(cherche|recherche|trouve)\s+/i,'')); }
   var verb = /(ouvre|ouvrir|montre|montrer|affiche|afficher|sors|fais voir|je veux voir)/.test(t);
   if(verb && /(tableau de bord|chiffres|argent|revenus|comptes)/.test(t)){ dash(); return say(currentAgent,'Voilà ton tableau de bord : 1 245 euros ce mois, 9 400 euros de potentiel sur trois mois.'); }
   if(verb && /(mail|courriel|boîte)/.test(t)){ mails(); return say(currentAgent,'Ta boîte : trois mails, trois réponses prêtes.'); }
