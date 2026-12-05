@@ -122,12 +122,17 @@ function speak(idx,text){
   speechSynthesis.speak(u);
 }
 
+/* ---------- mémoire ---------- */
+var memStore={};
+function stGet(k){ try{ var v=localStorage.getItem(k); if(v!==null) return v; }catch(e){} try{ return sessionStorage.getItem(k); }catch(e){ return memStore[k]===undefined?null:memStore[k]; } }
+function stSet(k,v){ try{ localStorage.setItem(k,v); return; }catch(e){} try{ sessionStorage.setItem(k,v); }catch(e){} memStore[k]=v; }
+
 var currentAgent = 1; // 1 = Atlas par défaut, 0 = Twin
 try {
-  var savedAgent = sessionStorage.getItem('cortex_agent');
+  var savedAgent = stGet('cortex_agent');
   if(savedAgent !== null) currentAgent = parseInt(savedAgent, 10) === 0 ? 0 : 1;
 } catch(e){}
-function saveAgent(){ try { sessionStorage.setItem('cortex_agent', String(currentAgent)); } catch(e){} }
+function saveAgent(){ stSet('cortex_agent', String(currentAgent)); }
 function detectAgent(t){
   var low = t.toLowerCase();
   var hasTwin = /(^|[^a-z])twin([^a-z]|$)/.test(low);
@@ -227,10 +232,10 @@ function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
 function escapeHtml(x){ return String(x).replace(/[&<>]/g, function(c){ return c==='&'?'&amp;':c==='<'?'&lt;':'&gt;'; }); }
 var history = [];
 try {
-  var savedHist = sessionStorage.getItem('cortex_hist');
+  var savedHist = stGet('cortex_hist');
   if(savedHist) history = JSON.parse(savedHist).slice(-8);
 } catch(e){}
-function saveHist(){ try { sessionStorage.setItem('cortex_hist', JSON.stringify(history.slice(-8))); } catch(e){} }
+function saveHist(){ stSet('cortex_hist', JSON.stringify(history.slice(-8))); }
 
 function localFallback(idx, raw){
   var t = raw.toLowerCase().replace(/[’']/g,"'");
