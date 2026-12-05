@@ -211,7 +211,8 @@ function keys(){
 function search(title,html){ openPanel('Recherche · '+title,html); }
 
 /* ---------- recherche en ligne ---------- */
-function wiki(q){
+function wiki(q, idx){
+  if(idx===undefined) idx = currentAgent;
   search(q,'<div class="item">Je cherche…</div>');
   var url='https://fr.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(q)+'?redirect=true';
   fetch(url).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
@@ -220,10 +221,10 @@ function wiki(q){
     var short=txt.length>460?txt.slice(0,460).replace(/[^.]*$/,'. ')+'…':txt;
     search(j.title||q,'<div class="item" style="font-size:14.5px;line-height:1.6">'+short+'</div>'+
       (j.content_urls&&j.content_urls.desktop?'<div class="item"><b>Source</b><a href="'+j.content_urls.desktop.page+'" target="_blank" rel="noopener" style="color:#7fa8ff">Wikipédia</a></div>':''));
-    say(1, short.split('. ').slice(0,2).join('. '));
+    say(idx, short.split('. ').slice(0,2).join('. '));
   }).catch(function(){
     search(q,'<div class="item">Je ne trouve rien de net. Reformule avec un mot-clé plus précis.</div>');
-    say(1,'Je ne trouve rien de net là-dessus, reformule.');
+    say(idx,'Je ne trouve rien de net là-dessus, reformule.');
   });
 }
 
@@ -247,7 +248,7 @@ function localFallback(idx, raw){
   if(/^(et toi|et vous|toi ?\?*$|vraiment|ah bon|d'accord|ok|carrement|tu penses quoi)/.test(t)){
     return say(idx, pick(['Ça va, merci de demander. Et toi, tu tiens le rythme ?','Bien. Et toi, comment tu vas ?','Ça va. Et de ton côté ?']));
   }
-  if(/\?$/.test(t) || /^(est-ce|qui |quoi |comment |pourquoi |quand |où |ou |combien |quel |quelle )/.test(t)) return wiki(raw);
+  if(/\?$/.test(t) || /^(est-ce|qui |quoi |comment |pourquoi |quand |où |ou |combien |quel |quelle )/.test(t)) return wiki(raw, idx);
   return say(idx, pick(['D’accord. Dis-moi si tu veux voir quelque chose.','Compris, je reste à l’écoute.']));
 }
 
@@ -301,7 +302,7 @@ function handle(raw){
   t = t.replace(/^(twin|atlas)\s*[,:;]?\s+/, '');
   raw = raw.replace(/^(twin|atlas)\s*[,:;]?\s+/i, '');
 
-  if(/^(cherche|recherche|trouve) /.test(t)){ return wiki(raw.replace(/^(cherche|recherche|trouve)\s+/i,'')); }
+  if(/^(cherche|recherche|trouve) /.test(t)){ return wiki(raw.replace(/^(cherche|recherche|trouve)\s+/i,''), found.idx); }
   var verb = /(ouvre|ouvrir|montre|montrer|affiche|afficher|sors|fais voir|je veux voir)/.test(t);
   var sale = t.match(/(vendu|vente)[^0-9]*(\d{1,4})/);
   if(sale){
