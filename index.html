@@ -169,6 +169,13 @@ function addSale(amount, plan){
   try { localStorage.setItem('cortex_sales', JSON.stringify(list)); } catch(e){}
   return list;
 }
+function popSale(){
+  var list = getSales();
+  if(!list.length) return null;
+  var last = list.pop();
+  try { localStorage.setItem('cortex_sales', JSON.stringify(list)); } catch(e){}
+  return last;
+}
 function earned(){
   var base = 1245;
   var extra = getSales().reduce(function(a,b){ return a + (b.amount||0); }, 0);
@@ -304,6 +311,12 @@ function handle(raw){
 
   if(/^(cherche|recherche|trouve) /.test(t)){ return wiki(raw.replace(/^(cherche|recherche|trouve)\s+/i,''), found.idx); }
   var verb = /(ouvre|ouvrir|montre|montrer|affiche|afficher|sors|fais voir|je veux voir)/.test(t);
+  if(/^(annule|supprime|efface|c'est faux|corrige)[^0-9]*(vente|encaissement)/.test(t) && !/\d/.test(t)){
+    var gone = popSale();
+    if(!gone) return say(currentAgent,'Aucune vente à annuler pour l’instant.');
+    dash();
+    return say(currentAgent,'Vente annulée : ' + fmt(gone.amount) + '. Total encaissé : ' + fmt(earned()) + '.');
+  }
   var sale = t.match(/(vendu|vente)[^0-9]*(\d{1,4})/);
   if(sale){
     var amount = parseInt(sale[2], 10);
