@@ -148,6 +148,23 @@ function addMsg(who,text){
 }
 function say(idx,text){ addMsg(idx===0?'Twin':'Atlas',text); speak(idx,text); }
 
+/* ---------- ventes locales ---------- */
+function getSales(){
+  try { return JSON.parse(localStorage.getItem('cortex_sales') || '[]'); } catch(e){ return []; }
+}
+function addSale(amount, plan){
+  var list = getSales();
+  list.push({amount: amount, plan: plan, at: Date.now()});
+  try { localStorage.setItem('cortex_sales', JSON.stringify(list)); } catch(e){}
+  return list;
+}
+function earned(){
+  var base = 1245;
+  var extra = getSales().reduce(function(a,b){ return a + (b.amount||0); }, 0);
+  return base + extra;
+}
+function fmt(n){ return n.toLocaleString('fr-FR') + ' €'; }
+
 /* ---------- panneaux ---------- */
 var panel=document.getElementById('panel');
 function openPanel(title,html){ document.getElementById('ptitle').textContent=title; document.getElementById('pbody').innerHTML=html; panel.classList.add('open'); }
@@ -164,8 +181,8 @@ document.addEventListener('keydown', function(e){
 function dash(){
   openPanel('Tableau de bord',
    '<div class="kpis">'+
-   '<div class="kpi"><span>Encaissé ce mois</span><b>1 245 €</b></div>'+
-   '<div class="kpi"><span>Objectif</span><b>3 000 €</b></div>'+
+   '<div class="kpi"><span>Encaissé ce mois</span><b>'+fmt(earned())+'</b></div>'+
+   '<div class="kpi"><span>Objectif</span><b>'+fmt(3000)+'</b></div>'+
    '<div class="kpi"><span>Potentiel 3 mois</span><b>9 400 €</b></div></div>'+
    '<div class="item" style="margin-top:12px"><b>Décembre</b>2 450 € prévus · 18 % de plus que novembre</div>'+
    '<div class="item"><b>Janvier</b>3 200 € prévus · si 12 clients</div>'+
@@ -273,7 +290,14 @@ function handle(raw){
 
   if(/^(cherche|recherche|trouve) /.test(t)){ return wiki(raw.replace(/^(cherche|recherche|trouve)\s+/i,'')); }
   var verb = /(ouvre|ouvrir|montre|montrer|affiche|afficher|sors|fais voir|je veux voir)/.test(t);
-  if(verb && /(tableau de bord|chiffres|argent|revenus|comptes)/.test(t)){ dash(); return say(currentAgent,'Voilà ton tableau de bord : 1 245 euros ce mois, 9 400 euros de potentiel sur trois mois.'); }
+  var sale = t.match(/(vendu|vente)[^0-9]*(\d{1,4})/);
+  if(sale){
+    var amount = parseInt(sale[2], 10);
+    var plan = /ultime/.test(t) ? 'Ultime' : /pro/.test(t) ? 'Pro' : 'Basique';
+    addSale(amount, plan); dash();
+    return say(0, 'Vente enregistrée : ' + plan + ' à ' + amount + ' euros. Total encaissé : ' + fmt(earned()) + '.');
+  }
+  if(verb && /(tableau de bord|chiffres|argent|revenus|comptes)/.test(t)){ dash(); return say(currentAgent,'Voilà ton tableau de bord : ' + fmt(earned()) + ' encaissés ce mois, 9 400 euros de potentiel sur trois mois.'); }
   if(verb && /(mail|courriel|boîte)/.test(t)){ mails(); return say(currentAgent,'Ta boîte : trois mails, trois réponses prêtes.'); }
   if(verb && /(clé|cle|licence)/.test(t)){ keys(); return say(currentAgent,'Deux clés actives : la démo et la clé maître.'); }
 
