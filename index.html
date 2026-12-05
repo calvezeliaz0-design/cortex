@@ -54,6 +54,18 @@ var W=0,H=0;
 function size(){ W=cv.width=Math.floor(innerWidth*devicePixelRatio); H=cv.height=Math.floor(innerHeight*devicePixelRatio); cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px'; }
 addEventListener('resize',size); size();
 
+/* ---------- mémoire ---------- */
+var memStore={};
+function stGet(k){ try{ var v=localStorage.getItem(k); if(v!==null) return v; }catch(e){} try{ return sessionStorage.getItem(k); }catch(e){ return memStore[k]===undefined?null:memStore[k]; } }
+function stSet(k,v){ try{ localStorage.setItem(k,v); return; }catch(e){} try{ sessionStorage.setItem(k,v); }catch(e){} memStore[k]=v; }
+
+var currentAgent = 1; // 1 = Atlas par défaut, 0 = Twin
+try {
+  var savedAgent = stGet('cortex_agent');
+  if(savedAgent !== null) currentAgent = parseInt(savedAgent, 10) === 0 ? 0 : 1;
+} catch(e){}
+function saveAgent(){ stSet('cortex_agent', String(currentAgent)); }
+
 var orbs=[
  {x:0.34,y:0.42,r:0.13,c1:'#ffffff',c2:'#5b8cff',c3:'#a855f7',c4:'#2a0a4a',glow:'rgba(124,92,255,0.55)',amp:0,phase:0,name:'TWIN'},
  {x:0.66,y:0.42,r:0.13,c1:'#ffffff',c2:'#22c55e',c3:'#0ea5a3',c4:'#04231c',glow:'rgba(34,197,94,0.5)',amp:0,phase:1.7,name:'ATLAS'}
@@ -66,6 +78,7 @@ function draw(){
   var base=Math.min(W,H);
   for(var i=0;i<orbs.length;i++){
     var o=orbs[i];
+    ctx.globalAlpha = (i !== currentAgent && o.amp < 0.05) ? 0.62 : 1;
     var rr=base*o.r*(1+o.amp*0.18+Math.sin(t+o.phase)*0.035);
     var cx=W*o.x, cy=H*o.y;
     // halo
@@ -87,8 +100,6 @@ function draw(){
         ctx.beginPath(); ctx.arc(cx,cy,rr2,0,Math.PI*2); ctx.stroke();
       }
     }
-    // atténuation de l'agent non adressé
-    if(i !== currentAgent){ ctx.globalAlpha = 0.72; }
     // label
     ctx.fillStyle=o.amp>0.05?'rgba(235,235,250,0.95)':(i===currentAgent?'rgba(150,150,175,0.95)':'rgba(90,90,110,0.75)');
     ctx.font=(Math.round(base*0.028))+'px system-ui,sans-serif';
@@ -122,17 +133,7 @@ function speak(idx,text){
   speechSynthesis.speak(u);
 }
 
-/* ---------- mémoire ---------- */
-var memStore={};
-function stGet(k){ try{ var v=localStorage.getItem(k); if(v!==null) return v; }catch(e){} try{ return sessionStorage.getItem(k); }catch(e){ return memStore[k]===undefined?null:memStore[k]; } }
-function stSet(k,v){ try{ localStorage.setItem(k,v); return; }catch(e){} try{ sessionStorage.setItem(k,v); }catch(e){} memStore[k]=v; }
 
-var currentAgent = 1; // 1 = Atlas par défaut, 0 = Twin
-try {
-  var savedAgent = stGet('cortex_agent');
-  if(savedAgent !== null) currentAgent = parseInt(savedAgent, 10) === 0 ? 0 : 1;
-} catch(e){}
-function saveAgent(){ stSet('cortex_agent', String(currentAgent)); }
 function detectAgent(t){
   var low = t.toLowerCase();
   var hasTwin = /(^|[^a-z])twin([^a-z]|$)/.test(low);
