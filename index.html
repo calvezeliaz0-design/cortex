@@ -123,6 +123,11 @@ function speak(idx,text){
 }
 
 var currentAgent = 1; // 1 = Atlas par défaut, 0 = Twin
+try {
+  var savedAgent = sessionStorage.getItem('cortex_agent');
+  if(savedAgent !== null) currentAgent = parseInt(savedAgent, 10) === 0 ? 0 : 1;
+} catch(e){}
+function saveAgent(){ try { sessionStorage.setItem('cortex_agent', String(currentAgent)); } catch(e){} }
 function detectAgent(t){
   var low = t.toLowerCase();
   var hasTwin = /(^|[^a-z])twin([^a-z]|$)/.test(low);
@@ -198,6 +203,11 @@ function wiki(q){
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
 function escapeHtml(x){ return String(x).replace(/[&<>]/g, function(c){ return c==='&'?'&amp;':c==='<'?'&lt;':'&gt;'; }); }
 var history = [];
+try {
+  var savedHist = sessionStorage.getItem('cortex_hist');
+  if(savedHist) history = JSON.parse(savedHist).slice(-8);
+} catch(e){}
+function saveHist(){ try { sessionStorage.setItem('cortex_hist', JSON.stringify(history.slice(-8))); } catch(e){} }
 
 function localFallback(idx, raw){
   var t = raw.toLowerCase().replace(/[’']/g,"'");
@@ -220,7 +230,7 @@ function askAI(idx, text){
     : "Tu es Atlas, un agent qui tient les chiffres et conseille : revenus, prévisions, priorités. Ton calme, précis, légèrement sûr de toi. Tu réponds en français, en 2 phrases maximum, sans listes, sans emoji.";
   var convo = history.slice(-6).map(function(h){ return h.who + ': ' + h.text; }).join('\n');
   var prompt = persona + '\n\n' + (convo ? 'Conversation :\n' + convo + '\n' : '') + 'Utilisateur : ' + text + '\n' + name + ' :';
-  history.push({who:'Utilisateur', text:text});
+  history.push({who:'Utilisateur', text:text}); saveHist();
 
   var typingId = 'typing-' + Date.now();
   setTimeout(function(){
@@ -244,7 +254,7 @@ function askAI(idx, text){
         if(!txt || txt.length < 3) throw 0;
         if(txt.length > 340) txt = txt.slice(0,340).replace(/[^.!?]*$/,'') + '.';
         clearTyping();
-        history.push({who:name, text:txt});
+        history.push({who:name, text:txt}); saveHist();
         say(idx, escapeHtml(txt));
       })
       .catch(function(){ clearTimeout(t2); attempt(urls, i+1); });
@@ -258,7 +268,7 @@ function askAI(idx, text){
 
 function handle(raw){
   var found = detectAgent(raw);
-  currentAgent = found.idx;
+  currentAgent = found.idx; saveAgent();
   var t = raw.toLowerCase().replace(/[’']/g,"'");
 
   if(/^(cherche|recherche|trouve) /.test(t)){ return wiki(raw.replace(/^(cherche|recherche|trouve)\s+/i,'')); }
