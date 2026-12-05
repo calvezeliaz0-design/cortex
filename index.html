@@ -79,8 +79,13 @@ function draw(){
     ctx.fillStyle=s; ctx.beginPath(); ctx.arc(cx,cy,rr,0,Math.PI*2); ctx.fill();
     // rings while speaking
     if(o.amp>0.05){
-      ctx.strokeStyle='rgba(255,255,255,'+(0.25*o.amp)+')'; ctx.lineWidth=2;
-      ctx.beginPath(); ctx.arc(cx,cy,rr*(1.25+0.25*Math.sin(t*3+o.phase)),0,Math.PI*2); ctx.stroke();
+      for(var k=0;k<3;k++){
+        var prog=((t*0.55+k/3)%1);
+        var rr2=rr*(1.12+prog*0.75);
+        ctx.strokeStyle='rgba(255,255,255,'+(0.22*o.amp*(1-prog))+')';
+        ctx.lineWidth=2;
+        ctx.beginPath(); ctx.arc(cx,cy,rr2,0,Math.PI*2); ctx.stroke();
+      }
     }
     // atténuation de l'agent non adressé
     if(i !== currentAgent){ ctx.globalAlpha = 0.72; }
@@ -88,7 +93,7 @@ function draw(){
     ctx.fillStyle=o.amp>0.05?'rgba(235,235,250,0.95)':(i===currentAgent?'rgba(150,150,175,0.95)':'rgba(90,90,110,0.75)');
     ctx.font=(Math.round(base*0.028))+'px system-ui,sans-serif';
     ctx.textAlign='center';
-    ctx.fillText(o.name,cx,cy+rr*1.65);
+    ctx.fillText(o.amp>0.05 ? o.name+' parle' : o.name, cx, cy+rr*1.65);
     ctx.globalAlpha = 1;
   }
   requestAnimationFrame(draw);
