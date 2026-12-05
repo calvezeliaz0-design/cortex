@@ -147,6 +147,12 @@ function addMsg(who,text){
   while(chat.children.length>8) chat.removeChild(chat.firstChild);
 }
 function say(idx,text){ addMsg(idx===0?'Twin':'Atlas',text); speak(idx,text); }
+function flashTip(msg, ms){
+  var tip=document.getElementById('tip'); if(!tip) return;
+  tip.textContent=msg; tip.style.opacity='1';
+  if(tip._t) clearTimeout(tip._t);
+  tip._t=setTimeout(function(){ tip.style.opacity='0'; }, ms||2600);
+}
 
 /* ---------- ventes locales ---------- */
 function getSales(){
@@ -231,7 +237,7 @@ function localFallback(idx, raw){
   if(/(ça va|ca va|comment (vas|va)|tu vas bien|la forme|tu tiens le coup|tu es là)/.test(t)){
     return say(idx, pick(['Ça va très bien, merci. Et toi ?','Impeccable, tout est calme. Et de ton côté ?','Ça tourne, je surveille. Et toi ?']));
   }
-  if(/(bonjour|salut|bonsoir|hello|hey|coucou)/.test(t)) return say(idx, pick(['Salut. Dis-moi ce qu’on attaque.','Bonjour, je t’écoute.']));
+  if(/(bonjour|salut|bonsoir|hello|hey|coucou)/.test(t)){ var n=(idx===0?'Twin':'Atlas'); return say(idx, pick(['Salut, c’est '+n+'. Dis-moi ce qu’on attaque.','Bonjour, '+n+' à l’écoute.'])); }
   if(/(merci|bravo|bien jou|super|génial)/.test(t)) return say(idx, pick(['Avec plaisir.','C’est mon travail.']));
   if(/^(et toi|et vous|toi ?\?*$|vraiment|ah bon|d'accord|ok|carrement|tu penses quoi)/.test(t)){
     return say(idx, pick(['Ça va, merci de demander. Et toi, tu tiens le rythme ?','Bien. Et toi, comment tu vas ?','Ça va. Et de ton côté ?']));
@@ -301,6 +307,15 @@ function handle(raw){
   if(verb && /(mail|courriel|boîte)/.test(t)){ mails(); return say(currentAgent,'Ta boîte : trois mails, trois réponses prêtes.'); }
   if(verb && /(clé|cle|licence)/.test(t)){ keys(); return say(currentAgent,'Deux clés actives : la démo et la clé maître.'); }
 
+  if(/^(tais-toi|tais toi|coupe le son|silence|chut|muet)/.test(t)){
+    muted=true; if(window.speechSynthesis) speechSynthesis.cancel();
+    flashTip('Son coupé');
+    return addMsg(currentAgent===0?'Twin':'Atlas','Je me tais. Dis « remets le son » quand tu veux.');
+  }
+  if(/^(remets le son|remet le son|rallume|active le son)/.test(t) && muted){
+    muted=false; flashTip('Son rétabli');
+    return say(currentAgent,'C’est reparti.');
+  }
   askAI(currentAgent, raw);
 }
 
