@@ -231,21 +231,29 @@ function askAI(idx, text){
     chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
   }, 400);
   function clearTyping(){ var d=document.getElementById(typingId); if(d && d.parentNode) d.parentNode.removeChild(d); }
-  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  var timer = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 9000);
-  var opts = ctrl ? {signal:ctrl.signal} : {};
-  fetch('https://text.pollinations.ai/' + encodeURIComponent(prompt) + '?model=openai', opts)
-    .then(function(r){ if(!r.ok) throw 0; return r.text(); })
-    .then(function(txt){
-      clearTimeout(timer);
-      txt = (txt||'').replace(/\s+/g,' ').trim();
-      if(!txt) throw 0;
-      if(txt.length > 340) txt = txt.slice(0,340).replace(/[^.!?]*$/,'') + '.';
-      clearTyping();
-      history.push({who:name, text:txt});
-      say(idx, escapeHtml(txt));
-    })
-    .catch(function(){ clearTimeout(timer); clearTyping(); localFallback(idx, text); });
+  function attempt(urls, i){
+    if(i >= urls.length){ clearTimeout(timer); clearTyping(); return localFallback(idx, text); }
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var t2 = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 9000);
+    var opts = ctrl ? {signal: ctrl.signal} : {};
+    fetch(urls[i], opts)
+      .then(function(r){ if(!r.ok) throw 0; return r.text(); })
+      .then(function(txt){
+        clearTimeout(t2);
+        txt = (txt||'').replace(/\s+/g,' ').trim();
+        if(!txt || txt.length < 3) throw 0;
+        if(txt.length > 340) txt = txt.slice(0,340).replace(/[^.!?]*$/,'') + '.';
+        clearTyping();
+        history.push({who:name, text:txt});
+        say(idx, escapeHtml(txt));
+      })
+      .catch(function(){ clearTimeout(t2); attempt(urls, i+1); });
+  }
+  var q = encodeURIComponent(prompt);
+  var timer = setTimeout(function(){}, 1);
+  attempt(['https://text.pollinations.ai/' + q + '?model=openai',
+           'https://text.pollinations.ai/' + q,
+           'https://text.pollinations.ai/' + q + '?model=mistral'], 0);
 }
 
 function handle(raw){
