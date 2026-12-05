@@ -325,6 +325,12 @@ function handle(raw){
     addSale(amount, plan); dash();
     return say(0, 'Vente enregistrée : ' + plan + ' à ' + amount + ' euros. Total encaissé : ' + fmt(earned()) + '.');
   }
+  if(/(combien.*(encaiss|gagn|rentr)|il me reste combien|combien il me reste|mon total|chiffre d.affaires|je suis à combien)/.test(t) && !/\d/.test(t)){
+    var total = earned();
+    var left = Math.max(0, 3000 - total);
+    dash();
+    return say(currentAgent, left>0 ? ('Encaissé ce mois : ' + fmt(total) + '. Il te reste ' + fmt(left) + ' pour les 3 000.') : ('Encaissé ce mois : ' + fmt(total) + ', objectif dépassé.'));
+  }
   if(verb && /(tableau de bord|chiffres|argent|revenus|comptes)/.test(t)){ dash(); return say(currentAgent,'Voilà ton tableau de bord : ' + fmt(earned()) + ' encaissés ce mois, 9 400 euros de potentiel sur trois mois.'); }
   if(verb && /(mail|courriel|boîte)/.test(t)){ mails(); return say(currentAgent,'Ta boîte : trois mails, trois réponses prêtes.'); }
   if(verb && /(clé|cle|licence)/.test(t)){ keys(); return say(currentAgent,'Deux clés actives : la démo et la clé maître.'); }
