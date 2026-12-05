@@ -142,6 +142,14 @@ function say(idx,text){ addMsg(idx===0?'Twin':'Atlas',text); speak(idx,text); }
 var panel=document.getElementById('panel');
 function openPanel(title,html){ document.getElementById('ptitle').textContent=title; document.getElementById('pbody').innerHTML=html; panel.classList.add('open'); }
 document.getElementById('pclose').onclick=function(){ panel.classList.remove('open'); };
+document.getElementById('app').addEventListener('click', function(e){
+  if(!panel.classList.contains('open')) return;
+  if(panel.contains(e.target)) return;
+  panel.classList.remove('open');
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){ panel.classList.remove('open'); }
+});
 
 function dash(){
   openPanel('Tableau de bord',
