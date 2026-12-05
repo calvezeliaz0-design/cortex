@@ -293,6 +293,8 @@ function handle(raw){
   var found = detectAgent(raw);
   currentAgent = found.idx; saveAgent();
   var t = raw.toLowerCase().replace(/[’']/g,"'");
+  t = t.replace(/^(twin|atlas)\s*[,:;]?\s+/, '');
+  raw = raw.replace(/^(twin|atlas)\s*[,:;]?\s+/i, '');
 
   if(/^(cherche|recherche|trouve) /.test(t)){ return wiki(raw.replace(/^(cherche|recherche|trouve)\s+/i,'')); }
   var verb = /(ouvre|ouvrir|montre|montrer|affiche|afficher|sors|fais voir|je veux voir)/.test(t);
@@ -307,6 +309,11 @@ function handle(raw){
   if(verb && /(mail|courriel|boîte)/.test(t)){ mails(); return say(currentAgent,'Ta boîte : trois mails, trois réponses prêtes.'); }
   if(verb && /(clé|cle|licence)/.test(t)){ keys(); return say(currentAgent,'Deux clés actives : la démo et la clé maître.'); }
 
+  if(/^(qui es-tu|qui est-tu|tu es qui|c’est qui|qui parle|tu fais quoi|que sais-tu faire|tu sers à quoi)/.test(t)){
+    var me = currentAgent===0 ? 'Twin' : 'Atlas';
+    var role = currentAgent===0 ? 'je fais le travail : mails, ventes, relances, contenu' : 'je tiens tes chiffres et je te dis quoi faire ensuite';
+    return say(currentAgent, 'Moi c’est '+me+', '+role+'. L’autre boule reste là si tu veux son avis.');
+  }
   if(/^(tais-toi|tais toi|coupe le son|silence|chut|muet)/.test(t)){
     muted=true; if(window.speechSynthesis) speechSynthesis.cancel();
     flashTip('Son coupé');
@@ -324,6 +331,7 @@ var input=document.getElementById('cmd');
 function submit(){
   var v=(input.value||'').trim(); if(!v) return;
   addMsg('Moi',v); input.value='';
+  var tipEl=document.getElementById('tip'); if(tipEl) tipEl.style.opacity='0';
   setTimeout(function(){ handle(v); },250);
 }
 document.getElementById('send').onclick=submit;
