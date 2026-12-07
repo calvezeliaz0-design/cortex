@@ -271,6 +271,17 @@ function localFallback(idx, raw){
   return say(idx, pick(['D’accord. Dis-moi si tu veux voir quelque chose.','Compris, je reste à l’écoute.']));
 }
 
+function trimReply(raw){
+  var t = String(raw || '').replace(/\s+/g, ' ').trim();
+  t = t.replace(/^(twin|atlas)\s*[:\-]\s*/i, '');
+  if(t.length > 340){
+    var cut = t.slice(0, 340);
+    var trimmed = cut.replace(/[^.!?]*$/, '').trim();
+    t = (trimmed.length > 60) ? trimmed : (cut.trim() + '…');
+  }
+  return t;
+}
+
 function askAI(idx, text){
   var name = idx === 0 ? 'Twin' : 'Atlas';
   var persona = idx === 0
@@ -298,9 +309,8 @@ function askAI(idx, text){
       .then(function(r){ if(!r.ok) throw 0; return r.text(); })
       .then(function(txt){
         clearTimeout(t2);
-        txt = (txt||'').replace(/\s+/g,' ').trim();
+        txt = trimReply(txt);
         if(!txt || txt.length < 3) throw 0;
-        if(txt.length > 340) txt = txt.slice(0,340).replace(/[^.!?]*$/,'') + '.';
         clearTyping();
         history.push({who:name, text:txt}); saveHist();
         say(idx, escapeHtml(txt));
