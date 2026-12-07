@@ -246,6 +246,17 @@ try {
 } catch(e){}
 function saveHist(){ stSet('cortex_hist', JSON.stringify(history.slice(-8))); }
 
+/* ---------- reprise de la conversation au chargement ---------- */
+function restoreChat(){
+  if(!history || !history.length) return;
+  var shown = history.slice(-6);
+  for(var i=0;i<shown.length;i++){
+    var m = shown[i];
+    if(!m || !m.text) continue;
+    addMsg(m.who === 'Utilisateur' ? 'Moi' : m.who, escapeHtml(m.text));
+  }
+}
+
 function localFallback(idx, raw){
   var t = raw.toLowerCase().replace(/[’']/g,"'");
   if(/(ça va|ca va|comment (vas|va)|tu vas bien|la forme|tu tiens le coup|tu es là)/.test(t)){
@@ -381,6 +392,8 @@ document.getElementById('mic').onclick=function(){
   if(on){ rec.stop(); return; }
   try{ rec.start(); on=true; this.classList.add('on'); }catch(e){}
 };
+
+restoreChat();
 
 setTimeout(function(){
   var tip=document.getElementById('tip');
